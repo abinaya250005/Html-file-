@@ -1,0 +1,1147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>E-Commerce Order Analysis System</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --surface: #111318;
+    --surface2: #181c24;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #00e5a0;
+    --accent2: #0090ff;
+    --accent3: #ff6b35;
+    --accent4: #c77dff;
+    --text: #f0f2f5;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --danger: #ff4d4d;
+    --warning: #f59e0b;
+    --success: #00e5a0;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid bg */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,160,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,160,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    position: fixed;
+    left: 0; top: 0; bottom: 0;
+    width: 220px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    padding: 0 0 24px;
+  }
+
+  .logo {
+    padding: 28px 24px 24px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 20px;
+  }
+
+  .logo-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--accent);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .logo-title {
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.3;
+    color: var(--text);
+  }
+
+  .nav-section {
+    padding: 0 12px;
+    margin-bottom: 8px;
+  }
+
+  .nav-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    padding: 0 12px;
+    margin-bottom: 6px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted2);
+    cursor: pointer;
+    transition: all 0.15s;
+    margin-bottom: 2px;
+  }
+
+  .nav-item:hover { background: var(--surface2); color: var(--text); }
+
+  .nav-item.active {
+    background: rgba(0,229,160,0.1);
+    color: var(--accent);
+  }
+
+  .nav-icon { font-size: 16px; width: 18px; text-align: center; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px 24px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .py-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0,144,255,0.12);
+    border: 1px solid rgba(0,144,255,0.25);
+    border-radius: 20px;
+    padding: 5px 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent2);
+  }
+
+  .py-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent2); animation: pulse 2s infinite; }
+
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  /* ── MAIN ── */
+  .main {
+    margin-left: 220px;
+    min-height: 100vh;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(10,12,16,0.8);
+    backdrop-filter: blur(12px);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .topbar-left h2 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .topbar-left p {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .filter-select {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    cursor: pointer;
+    outline: none;
+  }
+
+  .filter-select:focus { border-color: var(--accent); }
+
+  .refresh-btn {
+    background: rgba(0,229,160,0.1);
+    border: 1px solid rgba(0,229,160,0.3);
+    color: var(--accent);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.05em;
+  }
+
+  .refresh-btn:hover { background: rgba(0,229,160,0.2); }
+
+  /* ── CONTENT ── */
+  .content { padding: 28px 32px; }
+
+  /* ── KPI GRID ── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+    animation: fadeUp 0.4s ease both;
+  }
+
+  .kpi-card:hover { border-color: var(--border2); }
+
+  .kpi-card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .kpi-card.green::after { background: var(--accent); }
+  .kpi-card.blue::after  { background: var(--accent2); }
+  .kpi-card.orange::after{ background: var(--accent3); }
+  .kpi-card.purple::after{ background: var(--accent4); }
+
+  .kpi-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .kpi-value {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    margin-bottom: 8px;
+  }
+
+  .kpi-card.green .kpi-value { color: var(--accent); }
+  .kpi-card.blue  .kpi-value { color: var(--accent2); }
+  .kpi-card.orange .kpi-value{ color: var(--accent3); }
+  .kpi-card.purple .kpi-value{ color: var(--accent4); }
+
+  .kpi-delta {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .kpi-delta.up   { color: var(--success); }
+  .kpi-delta.down { color: var(--danger); }
+
+  .kpi-icon {
+    position: absolute;
+    right: 18px; top: 18px;
+    font-size: 22px;
+    opacity: 0.15;
+  }
+
+  /* ── CHARTS ROW ── */
+  .charts-row {
+    display: grid;
+    grid-template-columns: 1.7fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .charts-row2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 22px;
+    animation: fadeUp 0.5s ease both;
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.01em;
+    color: var(--text);
+  }
+
+  .card-sub {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    letter-spacing: 0.05em;
+  }
+
+  .badge-green { background: rgba(0,229,160,0.12); color: var(--accent); border: 1px solid rgba(0,229,160,0.2); }
+  .badge-blue  { background: rgba(0,144,255,0.12); color: var(--accent2); border: 1px solid rgba(0,144,255,0.2); }
+  .badge-orange{ background: rgba(255,107,53,0.12); color: var(--accent3); border: 1px solid rgba(255,107,53,0.2); }
+
+  /* ── LEGEND ── */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ── FUNNEL ── */
+  .funnel-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .funnel-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    min-width: 80px;
+  }
+
+  .funnel-track {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 26px;
+    overflow: hidden;
+    position: relative;
+  }
+
+  .funnel-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    padding-left: 10px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: width 1s ease;
+  }
+
+  .funnel-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 44px;
+    text-align: right;
+  }
+
+  /* ── BAR ROWS ── */
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .bar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted2);
+    min-width: 110px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bar-track {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s ease;
+  }
+
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    min-width: 52px;
+    text-align: right;
+  }
+
+  /* ── TABLE ── */
+  .order-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .order-table th {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    text-transform: uppercase;
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .order-table td {
+    padding: 12px 12px;
+    border-bottom: 1px solid var(--border);
+    color: var(--muted2);
+    font-size: 12px;
+  }
+
+  .order-table tr:last-child td { border-bottom: none; }
+  .order-table tr:hover td { background: var(--surface2); }
+
+  .order-id {
+    font-family: 'DM Mono', monospace;
+    color: var(--accent2);
+    font-size: 11px;
+  }
+
+  .status-chip {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .chip-delivered  { background: rgba(0,229,160,0.1);  color: var(--accent);  border: 1px solid rgba(0,229,160,0.2); }
+  .chip-shipped    { background: rgba(0,144,255,0.1);  color: var(--accent2); border: 1px solid rgba(0,144,255,0.2); }
+  .chip-processing { background: rgba(245,158,11,0.1); color: var(--warning); border: 1px solid rgba(245,158,11,0.2); }
+  .chip-cancelled  { background: rgba(255,77,77,0.1);  color: var(--danger);  border: 1px solid rgba(255,77,77,0.2); }
+  .chip-returned   { background: rgba(199,125,255,0.1);color: var(--accent4); border: 1px solid rgba(199,125,255,0.2); }
+
+  /* ── STATUS ROW ── */
+  .status-stat {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .status-stat:last-child { border-bottom: none; }
+
+  .status-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .status-circle {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+  }
+
+  .status-name {
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .status-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .status-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .status-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 36px;
+    text-align: right;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .kpi-card:nth-child(1) { animation-delay: 0.05s; }
+  .kpi-card:nth-child(2) { animation-delay: 0.10s; }
+  .kpi-card:nth-child(3) { animation-delay: 0.15s; }
+  .kpi-card:nth-child(4) { animation-delay: 0.20s; }
+
+  .divider-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .divider-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  canvas { display: block; }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">
+    <div class="logo-tag">// python project</div>
+    <div class="logo-title">E-Commerce<br/>Order Analysis</div>
+  </div>
+
+  <div class="nav-label" style="padding: 0 24px; margin-bottom: 8px;">Overview</div>
+  <div class="nav-section">
+    <div class="nav-item active">
+      <span class="nav-icon">◈</span> Dashboard
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">◷</span> Orders
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">◑</span> Products
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">◐</span> Customers
+    </div>
+  </div>
+
+  <div class="nav-label" style="padding: 0 24px; margin: 16px 0 8px;">Analytics</div>
+  <div class="nav-section">
+    <div class="nav-item">
+      <span class="nav-icon">▲</span> Revenue
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">◎</span> Regions
+    </div>
+    <div class="nav-item">
+      <span class="nav-icon">⊞</span> Reports
+    </div>
+  </div>
+
+  <div class="sidebar-footer">
+    <div class="py-badge">
+      <div class="py-dot"></div>
+      Python 3.11 · Live
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-left">
+      <h2>Order Analysis Dashboard</h2>
+      <p>// src/analysis/dashboard.py · Last synced 2 min ago</p>
+    </div>
+    <div class="topbar-right">
+      <select class="filter-select" id="periodFilter">
+        <option>FY 2024 — Annual</option>
+        <option>Q4 2024</option>
+        <option>Q3 2024</option>
+        <option>Q2 2024</option>
+        <option>Q1 2024</option>
+      </select>
+      <button class="refresh-btn" onclick="refreshData()">⟳ Refresh</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- KPI ROW -->
+    <div class="divider-label">Key metrics</div>
+    <div class="kpi-grid">
+      <div class="kpi-card green">
+        <div class="kpi-icon">$</div>
+        <div class="kpi-label">Total Revenue</div>
+        <div class="kpi-value">$4.82M</div>
+        <div class="kpi-delta up">↑ 18.4% vs last year</div>
+      </div>
+      <div class="kpi-card blue">
+        <div class="kpi-icon">#</div>
+        <div class="kpi-label">Orders Placed</div>
+        <div class="kpi-value">38,241</div>
+        <div class="kpi-delta up">↑ 11.2% vs last year</div>
+      </div>
+      <div class="kpi-card orange">
+        <div class="kpi-icon">~</div>
+        <div class="kpi-label">Avg Order Value</div>
+        <div class="kpi-value">$126</div>
+        <div class="kpi-delta up">↑ 6.5% vs last year</div>
+      </div>
+      <div class="kpi-card purple">
+        <div class="kpi-icon">%</div>
+        <div class="kpi-label">Return Rate</div>
+        <div class="kpi-value">4.3%</div>
+        <div class="kpi-delta down">↑ 0.7pp (worse)</div>
+      </div>
+    </div>
+
+    <!-- ROW 1: Revenue line + Status donut -->
+    <div class="divider-label">Revenue & fulfilment</div>
+    <div class="charts-row">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Monthly Revenue vs Order Volume</div>
+            <div class="card-sub">pandas.DataFrame.groupby('month').agg()</div>
+          </div>
+          <span class="badge badge-green">2024</span>
+        </div>
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#00e5a0;"></div>Revenue ($K)</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#0090ff; border-radius:50%;"></div>Order Count</div>
+        </div>
+        <div style="position:relative; width:100%; height:240px;">
+          <canvas id="revenueChart" role="img" aria-label="Monthly revenue and order volume Jan-Dec 2024">Revenue peaks in Nov-Dec holiday season.</canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Order Status</div>
+            <div class="card-sub">df['status'].value_counts()</div>
+          </div>
+          <span class="badge badge-blue">38,241 total</span>
+        </div>
+        <div style="position:relative; width:100%; height:190px;">
+          <canvas id="statusChart" role="img" aria-label="Donut chart: Delivered 74%, Processing 12%, Shipped 8%, Cancelled 4%, Returned 2%">Delivered 74%, Processing 12%, Shipped 8%, Cancelled 4%, Returned 2%.</canvas>
+        </div>
+        <div style="margin-top: 14px;">
+          <div class="status-stat">
+            <div class="status-left">
+              <div class="status-circle" style="background: var(--accent);"></div>
+              <div class="status-name">Delivered</div>
+            </div>
+            <div class="status-right">
+              <div class="status-count">28,298</div>
+              <div class="status-pct">74%</div>
+            </div>
+          </div>
+          <div class="status-stat">
+            <div class="status-left">
+              <div class="status-circle" style="background: var(--accent2);"></div>
+              <div class="status-name">Processing</div>
+            </div>
+            <div class="status-right">
+              <div class="status-count">4,589</div>
+              <div class="status-pct">12%</div>
+            </div>
+          </div>
+          <div class="status-stat">
+            <div class="status-left">
+              <div class="status-circle" style="background: var(--warning);"></div>
+              <div class="status-name">Shipped</div>
+            </div>
+            <div class="status-right">
+              <div class="status-count">3,059</div>
+              <div class="status-pct">8%</div>
+            </div>
+          </div>
+          <div class="status-stat">
+            <div class="status-left">
+              <div class="status-circle" style="background: var(--danger);"></div>
+              <div class="status-name">Cancelled</div>
+            </div>
+            <div class="status-right">
+              <div class="status-count">1,530</div>
+              <div class="status-pct">4%</div>
+            </div>
+          </div>
+          <div class="status-stat">
+            <div class="status-left">
+              <div class="status-circle" style="background: var(--accent4);"></div>
+              <div class="status-name">Returned</div>
+            </div>
+            <div class="status-right">
+              <div class="status-count">765</div>
+              <div class="status-pct">2%</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Products, Funnel, Regions -->
+    <div class="divider-label">Product · Funnel · Regional</div>
+    <div class="charts-row2">
+      <!-- Top Products -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Top Products by Revenue</div>
+            <div class="card-sub">df.nlargest(6, 'revenue')</div>
+          </div>
+          <span class="badge badge-green">SKU</span>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Wireless Earbuds</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100%; background: var(--accent);"></div></div>
+          <div class="bar-val">$842K</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Smart Watch Pro</div>
+          <div class="bar-track"><div class="bar-fill" style="width:82%; background: var(--accent);"></div></div>
+          <div class="bar-val">$691K</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Laptop Stand</div>
+          <div class="bar-track"><div class="bar-fill" style="width:65%; background: var(--accent2);"></div></div>
+          <div class="bar-val">$547K</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Mech Keyboard</div>
+          <div class="bar-track"><div class="bar-fill" style="width:54%; background: var(--accent2);"></div></div>
+          <div class="bar-val">$455K</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">USB-C Hub</div>
+          <div class="bar-track"><div class="bar-fill" style="width:43%; background: var(--accent3);"></div></div>
+          <div class="bar-val">$362K</div>
+        </div>
+        <div class="bar-row">
+          <div class="bar-label">Webcam HD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:35%; background: var(--accent3);"></div></div>
+          <div class="bar-val">$298K</div>
+        </div>
+
+        <!-- Category split small chart -->
+        <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 16px;">
+          <div class="card-title" style="margin-bottom: 10px; font-size: 12px;">Category Revenue Split</div>
+          <div style="position:relative; width:100%; height:120px;">
+            <canvas id="catChart" role="img" aria-label="Stacked bar of category revenue split">Electronics 52%, Accessories 28%, Peripherals 20%.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Conversion Funnel -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Conversion Funnel</div>
+            <div class="card-sub">funnel_analysis(df)</div>
+          </div>
+          <span class="badge badge-orange">15.4% CVR</span>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-label">Visits</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:100%; background: rgba(0,144,255,0.25); color: var(--accent2);">248,500</div>
+          </div>
+          <div class="funnel-pct">100%</div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-label">Add to Cart</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:73%; background: rgba(0,144,255,0.35); color: var(--accent2);">181,400</div>
+          </div>
+          <div class="funnel-pct">73%</div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-label">Checkout</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:48%; background: rgba(0,144,255,0.5); color: #fff;">119,200</div>
+          </div>
+          <div class="funnel-pct">48%</div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-label">Payment</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:26%; background: rgba(0,144,255,0.7); color: #fff;">64,610</div>
+          </div>
+          <div class="funnel-pct">26%</div>
+        </div>
+        <div class="funnel-row">
+          <div class="funnel-label">Confirmed</div>
+          <div class="funnel-track">
+            <div class="funnel-fill" style="width:15.4%; background: var(--accent2); color: #fff;">38,241</div>
+          </div>
+          <div class="funnel-pct">15.4%</div>
+        </div>
+
+        <!-- AOV by channel -->
+        <div style="margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px;">
+          <div class="card-title" style="margin-bottom: 12px; font-size: 12px;">Avg Order Value by Channel</div>
+          <div style="position:relative; width:100%; height:130px;">
+            <canvas id="aovChart" role="img" aria-label="Bar chart of average order value by sales channel">Direct highest at $158, App lowest at $98.</canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Regional -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Revenue by Region</div>
+            <div class="card-sub">df.groupby('region')['revenue'].sum()</div>
+          </div>
+          <span class="badge badge-blue">5 regions</span>
+        </div>
+        <div style="position:relative; width:100%; height:170px;">
+          <canvas id="regionChart" role="img" aria-label="Horizontal bar chart of revenue by region">North America leads at $1.94M.</canvas>
+        </div>
+
+        <!-- Return rate by region -->
+        <div style="margin-top: 18px; border-top: 1px solid var(--border); padding-top: 14px;">
+          <div class="card-title" style="margin-bottom: 10px; font-size: 12px;">Return Rate by Region</div>
+          <div class="bar-row">
+            <div class="bar-label">North America</div>
+            <div class="bar-track"><div class="bar-fill" style="width:38%; background: var(--accent);"></div></div>
+            <div class="bar-val">3.8%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Europe</div>
+            <div class="bar-track"><div class="bar-fill" style="width:52%; background: var(--warning);"></div></div>
+            <div class="bar-val">5.2%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Asia-Pacific</div>
+            <div class="bar-track"><div class="bar-fill" style="width:30%; background: var(--accent);"></div></div>
+            <div class="bar-val">3.0%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Latin America</div>
+            <div class="bar-track"><div class="bar-fill" style="width:70%; background: var(--danger);"></div></div>
+            <div class="bar-val">7.0%</div>
+          </div>
+          <div class="bar-row">
+            <div class="bar-label">Middle East</div>
+            <div class="bar-track"><div class="bar-fill" style="width:44%; background: var(--warning);"></div></div>
+            <div class="bar-val">4.4%</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RECENT ORDERS TABLE -->
+    <div class="divider-label">Recent orders</div>
+    <div class="card" style="padding: 0; overflow: hidden;">
+      <div style="padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <div class="card-title">Order Ledger</div>
+          <div class="card-sub">df.sort_values('created_at', ascending=False).head(10)</div>
+        </div>
+        <span class="badge badge-green">Live feed</span>
+      </div>
+      <table class="order-table">
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Customer</th>
+            <th>Product</th>
+            <th>Region</th>
+            <th>Amount</th>
+            <th>Status</th>
+            <th>Date</th>
+          </tr>
+        </thead>
+        <tbody id="orderTableBody"></tbody>
+      </table>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<script>
+/* ── DATA ── */
+const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const revenue = [280,310,340,370,390,340,360,400,430,460,620,710];
+const orders  = [2200,2450,2700,2900,3100,2700,2850,3200,3400,3600,4900,5600];
+
+/* ── REVENUE CHART ── */
+new Chart(document.getElementById('revenueChart'), {
+  type: 'bar',
+  data: {
+    labels: months,
+    datasets: [
+      {
+        label: 'Revenue ($K)',
+        data: revenue,
+        backgroundColor: 'rgba(0,229,160,0.18)',
+        borderColor: '#00e5a0',
+        borderWidth: 1.5,
+        borderRadius: 4,
+        yAxisID: 'y'
+      },
+      {
+        label: 'Orders',
+        data: orders,
+        type: 'line',
+        borderColor: '#0090ff',
+        backgroundColor: 'rgba(0,144,255,0.08)',
+        pointBackgroundColor: '#0090ff',
+        pointRadius: 3,
+        pointHoverRadius: 5,
+        tension: 0.4,
+        fill: true,
+        yAxisID: 'y2'
+      }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: { mode: 'index', intersect: false,
+      backgroundColor: '#111318', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+      titleColor: '#9ca3af', bodyColor: '#f0f2f5', titleFont: { family: 'DM Mono', size: 11 }, bodyFont: { family: 'DM Mono', size: 11 }
+    }},
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } } },
+      y: { position: 'left', grid: { color: 'rgba(255,255,255,0.04)' },
+        ticks: { callback: v => '$' + v + 'K', color: '#6b7280', font: { family: 'DM Mono', size: 10 } } },
+      y2: { position: 'right', grid: { display: false },
+        ticks: { callback: v => v.toLocaleString(), color: '#6b7280', font: { family: 'DM Mono', size: 10 } } }
+    }
+  }
+});
+
+/* ── STATUS DONUT ── */
+new Chart(document.getElementById('statusChart'), {
+  type: 'doughnut',
+  data: {
+    labels: ['Delivered','Processing','Shipped','Cancelled','Returned'],
+    datasets: [{ data: [74,12,8,4,2],
+      backgroundColor: ['#00e5a0','#0090ff','#f59e0b','#ff4d4d','#c77dff'],
+      borderWidth: 0, hoverOffset: 6
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false, cutout: '72%',
+    plugins: {
+      legend: { display: false },
+      tooltip: { callbacks: { label: ctx => ' ' + ctx.label + ': ' + ctx.raw + '%' },
+        backgroundColor: '#111318', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+        titleColor: '#9ca3af', bodyColor: '#f0f2f5', titleFont: { family: 'DM Mono', size: 11 }, bodyFont: { family: 'DM Mono', size: 11 }
+      }
+    }
+  }
+});
+
+/* ── CATEGORY CHART ── */
+new Chart(document.getElementById('catChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Electronics','Accessories','Peripherals'],
+    datasets: [
+      { label: 'Q1', data: [320,180,140], backgroundColor: 'rgba(0,229,160,0.6)', borderRadius: 3, borderSkipped: false },
+      { label: 'Q2', data: [340,200,130], backgroundColor: 'rgba(0,229,160,0.35)', borderRadius: 3, borderSkipped: false },
+      { label: 'Q3', data: [370,210,145], backgroundColor: 'rgba(0,229,160,0.2)', borderRadius: 3, borderSkipped: false },
+      { label: 'Q4', data: [480,260,200], backgroundColor: 'rgba(0,229,160,0.1)', borderRadius: 3, borderSkipped: false }
+    ]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      backgroundColor: '#111318', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+      titleColor: '#9ca3af', bodyColor: '#f0f2f5', titleFont: { family: 'DM Mono', size: 11 }, bodyFont: { family: 'DM Mono', size: 11 }
+    }},
+    scales: {
+      x: { stacked: true, grid: { display: false }, ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } } },
+      y: { stacked: true, grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 }, callback: v => '$' + v + 'K' } }
+    }
+  }
+});
+
+/* ── AOV BY CHANNEL ── */
+new Chart(document.getElementById('aovChart'), {
+  type: 'bar',
+  data: {
+    labels: ['Direct','Mobile','Email','Social','App'],
+    datasets: [{
+      label: 'AOV ($)',
+      data: [158, 134, 142, 119, 98],
+      backgroundColor: ['#0090ff','rgba(0,144,255,0.7)','rgba(0,144,255,0.5)','rgba(0,144,255,0.35)','rgba(0,144,255,0.2)'],
+      borderRadius: 4,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ' $' + ctx.raw },
+      backgroundColor: '#111318', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+      titleColor: '#9ca3af', bodyColor: '#f0f2f5', titleFont: { family: 'DM Mono', size: 11 }, bodyFont: { family: 'DM Mono', size: 11 }
+    }},
+    scales: {
+      x: { grid: { display: false }, ticks: { color: '#6b7280', font: { family: 'DM Mono', size: 10 } } },
+      y: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '$' + v, color: '#6b7280', font: { family: 'DM Mono', size: 10 } } }
+    }
+  }
+});
+
+/* ── REGIONAL CHART ── */
+new Chart(document.getElementById('regionChart'), {
+  type: 'bar',
+  data: {
+    labels: ['North America','Europe','Asia-Pacific','Latin America','Middle East'],
+    datasets: [{
+      label: 'Revenue',
+      data: [1940, 1280, 980, 390, 218],
+      backgroundColor: ['#00e5a0','rgba(0,229,160,0.75)','rgba(0,229,160,0.5)','rgba(0,229,160,0.35)','rgba(0,229,160,0.2)'],
+      borderRadius: 4,
+      borderSkipped: false
+    }]
+  },
+  options: {
+    indexAxis: 'y',
+    responsive: true, maintainAspectRatio: false,
+    plugins: { legend: { display: false }, tooltip: {
+      callbacks: { label: ctx => ' $' + ctx.raw + 'K' },
+      backgroundColor: '#111318', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
+      titleColor: '#9ca3af', bodyColor: '#f0f2f5', titleFont: { family: 'DM Mono', size: 11 }, bodyFont: { family: 'DM Mono', size: 11 }
+    }},
+    scales: {
+      x: { grid: { color: 'rgba(255,255,255,0.04)' }, ticks: { callback: v => '$' + v + 'K', color: '#6b7280', font: { family: 'DM Mono', size: 10 } } },
+      y: { grid: { display: false }, ticks: { color: '#9ca3af', font: { family: 'DM Mono', size: 10 } } }
+    }
+  }
+});
+
+/* ── ORDER TABLE ── */
+const orders_data = [
+  { id: '#ORD-00291', customer: 'Priya Menon',      product: 'Wireless Earbuds',   region: 'Asia-Pacific',  amount: '$189', status: 'delivered',  date: '2024-12-01' },
+  { id: '#ORD-00290', customer: 'James Holloway',   product: 'Smart Watch Pro',    region: 'North America', amount: '$349', status: 'shipped',    date: '2024-12-01' },
+  { id: '#ORD-00289', customer: 'Fatima Al-Rashid', product: 'USB-C Hub',          region: 'Middle East',   amount: '$78',  status: 'processing', date: '2024-11-30' },
+  { id: '#ORD-00288', customer: 'Lucas Ferreira',   product: 'Laptop Stand',       region: 'Latin America', amount: '$95',  status: 'delivered',  date: '2024-11-30' },
+  { id: '#ORD-00287', customer: 'Sophie Müller',    product: 'Mech Keyboard',      region: 'Europe',        amount: '$215', status: 'cancelled',  date: '2024-11-29' },
+  { id: '#ORD-00286', customer: 'Ravi Shankar',     product: 'Webcam HD',          region: 'Asia-Pacific',  amount: '$129', status: 'delivered',  date: '2024-11-29' },
+  { id: '#ORD-00285', customer: 'Amara Osei',       product: 'Wireless Earbuds',   region: 'Europe',        amount: '$189', status: 'returned',   date: '2024-11-28' },
+  { id: '#ORD-00284', customer: 'Chen Wei',         product: 'Smart Watch Pro',    region: 'Asia-Pacific',  amount: '$349', status: 'shipped',    date: '2024-11-28' },
+  { id: '#ORD-00283', customer: 'Isabella Torres',  product: 'USB-C Hub',          region: 'Latin America', amount: '$78',  status: 'delivered',  date: '2024-11-27' },
+  { id: '#ORD-00282', customer: 'Noah Williams',    product: 'Laptop Stand',       region: 'North America', amount: '$95',  status: 'processing', date: '2024-11-27' },
+];
+
+const statusClass = {
+  delivered: 'chip-delivered', shipped: 'chip-shipped',
+  processing: 'chip-processing', cancelled: 'chip-cancelled', returned: 'chip-returned'
+};
+
+function renderTable(data) {
+  const tbody = document.getElementById('orderTableBody');
+  tbody.innerHTML = data.map(o => `
+    <tr>
+      <td><span class="order-id">${o.id}</span></td>
+      <td style="color: var(--text);">${o.customer}</td>
+      <td>${o.product}</td>
+      <td>${o.region}</td>
+      <td style="color: var(--accent); font-family: 'DM Mono', monospace; font-size: 12px;">${o.amount}</td>
+      <td><span class="status-chip ${statusClass[o.status]}">${o.status}</span></td>
+      <td style="font-family: 'DM Mono', monospace; font-size: 11px;">${o.date}</td>
+    </tr>
+  `).join('');
+}
+
+renderTable(orders_data);
+
+function refreshData() {
+  const btn = document.querySelector('.refresh-btn');
+  btn.textContent = '⟳ Syncing...';
+  setTimeout(() => { btn.textContent = '⟳ Refresh'; }, 1200);
+}
+</script>
+</body>
+</html>
